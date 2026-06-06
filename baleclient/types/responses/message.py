@@ -66,22 +66,25 @@ class MessageResponse(DefaultResponse):
             OtherMessage.model_validate(mapped_prev_data) if mapped_prev_data else None
         )
 
-        # Normalize document thumbnail image bytes to hex string if present
-        if hasattr(method.content, "document") and getattr(
-            method.content.document, "thumb", None
-        ):
-            thumb = method.content.document.thumb
-            if isinstance(thumb.image, bytes):
-                thumb.image = thumb.image.hex()
+        if method:
+            # Normalize document thumbnail image bytes to hex string if present
+            if hasattr(method.content, "document") and getattr(
+                method.content.document, "thumb", None
+            ):
+                thumb = method.content.document.thumb
+                if isinstance(thumb.image, bytes):
+                    thumb.image = thumb.image.hex()
 
-        data["message"] = Message(
-            chat=method.chat,
-            sender_id=client.id,
-            date=data.get("2", 0),  # timestamp in milliseconds
-            message_id=method.message_id,
-            content=method.content,
-            previous_message=prev_message,
-        ).as_(client)
+            data["message"] = Message(
+                chat=method.chat,
+                sender_id=client.id,
+                date=data.get("2", 0),  # timestamp in milliseconds
+                message_id=method.message_id,
+                content=method.content,
+                previous_message=prev_message,
+            ).as_(client)
+        else:
+            data["message"] = None
 
         return data
 

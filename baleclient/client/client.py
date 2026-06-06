@@ -721,7 +721,7 @@ class Client:
         exc_value: Optional[BaseException],
         traceback: Optional[TracebackType],
     ) -> None:
-        await self.session.close()
+        await self.stop()
 
     def _check_token(self, user: UserAuth) -> ClientData:
         token = self.__token
@@ -940,6 +940,19 @@ class Client:
         )
 
         result: MessageResponse = await self(call)
+        
+        # If Bale doesn't return message data (API change), construct it from sent data
+        if result.message is None:
+            message = Message(
+                chat=chat,
+                sender_id=self.id,
+                date=result.date,
+                message_id=message_id,
+                content=content,
+                previous_message=None,
+            ).as_(self)
+            return message
+        
         return result.message
 
     def _resolve_peer_type(self, chat_type: ChatType) -> PeerType:
