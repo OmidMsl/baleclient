@@ -38,6 +38,13 @@ class MessageData(BaleObject):
     content: Optional[MessageContent] = Field(None, alias="4")
     """The main content of the message, such as text, media, or service info."""
 
+    seen: bool = Field(default=False, alias="5")
+    """
+    Indicates if the message has been seen by the recipient.
+    
+    True means the message has been seen. False means not seen.
+    """
+
     replied_to: Optional[QuotedMessage] = Field(None, alias="8")
     """If this message is a reply, the quoted message object it replies to."""
 
@@ -88,6 +95,10 @@ class MessageData(BaleObject):
         if "4" not in data and "4-1" in data:
             data["4"] = data["4-1"]
 
+        # convert seen from raw value (2 or None) to boolean
+        # raw value 2 means seen=True, missing or 0 means seen=False
+        data["5"] = data.get("5") == 2
+
         return data
 
     @property
@@ -116,6 +127,7 @@ class MessageData(BaleObject):
             previous_message=self.previous_message,
             quoted_replied_to=self.replied_to,
             replied_to=self.replied_to.message if self.replied_to is not None else None,
+            seen=self.seen,
         ).as_(self.client)
 
     if TYPE_CHECKING:
@@ -132,6 +144,7 @@ class MessageData(BaleObject):
             previous_message: Optional[OtherMessage] = None,
             next_message: Optional[OtherMessage] = None,
             edited_at: Optional[int] = None,
+            seen: bool = False,
             chat: Optional[Chat] = None,
             **__pydantic_kwargs,
         ) -> None:
@@ -144,6 +157,7 @@ class MessageData(BaleObject):
                 previous_message=previous_message,
                 next_message=next_message,
                 edited_at=edited_at,
+                seen=seen,
                 chat=chat,
                 **__pydantic_kwargs,
             )

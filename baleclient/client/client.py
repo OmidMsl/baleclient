@@ -7,6 +7,7 @@ import os
 import pathlib
 import signal
 import sys
+import time
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from types import TracebackType
@@ -2310,6 +2311,85 @@ class Client:
             AiobaleError: For client-side errors.
         """
         return await self.get_messages_views(messages=[message], chat_id=chat_id)
+
+    async def is_message_sent(self, chat_id: int, message_id: int, chat_type: ChatType) -> bool:
+        """
+        Checks if a message was successfully sent to a chat.
+
+        This method verifies that a message exists in the chat history.
+        
+        **Note:** Bale Messenger API does not currently expose read receipts for private messages.
+        This method only confirms if the message was sent successfully (exists in chat history).
+        For channels, use `get_message_views()` to check if the message was viewed.
+
+        Args:
+            chat_id (int): The chat ID.
+            message_id (int): The message ID to check.
+            chat_type (ChatType): The type of chat (private, group, channel).
+
+        Returns:
+            bool: True if the message exists in chat history (was sent), False otherwise.
+
+        Raises:
+            BaleError: If the server returns an error.
+            AiobaleError: For client-side errors.
+        """
+        try:
+            history = await self.load_history(chat_id, chat_type)
+            for msg in history:
+                if msg.message_id == message_id:
+                    return True
+            return False
+        except Exception:
+            # If we can't load history, return False
+            return False
+
+    async def get_message_views_or_default(self, message_id: int, chat_id: int, chat_type: ChatType) -> dict:
+        """
+        Gets message view information if available (for channels only).
+        
+        For channels, returns the view count. For private/group chats, this will be empty since
+        Bale API doesn't track read receipts at the individual message level for those chat types.
+
+        Args:
+            message_id (int): The message ID.
+            chat_id (int): The chat ID.
+            chat_type (ChatType): The type of chat.
+
+        Returns:
+            dict: Dictionary with 'views_count' and 'message_id', or empty dict if not a channel
+                  or no view data available.
+
+        Raises:
+            BaleError: If the server returns an error.
+            AiobaleError: For client-side errors.
+        """
+        if chat_type != ChatType.CHANNEL:
+            return {
+                "message_id": message_id,
+                "chat_id": chat_id,
+                "chat_type": chat_type.name,
+                "views": None,
+                "note": "Read receipts not available for private/group chats in Bale API"
+            }
+        
+        try:
+            msg = OtherMessage(message_id=message_id, date=int(time.time() * 1000))
+            views = await self.get_message_views(msg, chat_id)
+            return {
+                "message_id": message_id,
+                "chat_id": chat_id,
+                "chat_type": chat_type.name,
+                "views": views
+            }
+        except Exception:
+            return {
+                "message_id": message_id,
+                "chat_id": chat_id,
+                "chat_type": chat_type.name,
+                "views": None,
+                "error": "Could not fetch views"
+            }
 
     async def get_full_group(self, chat_id: int) -> FullGroup:
         """

@@ -48,6 +48,13 @@ class Message(BaleObject):
     content: MessageContent = Field(..., alias="5")
     """The content of the message, which can be text, media, or other types."""
 
+    seen: bool = Field(default=False, alias="6")
+    """
+    Indicates if the message has been seen by the recipient.
+    
+    True means the message has been seen. False means not seen.
+    """
+
     quoted_replied_to: Optional[QuotedMessage] = Field(None, alias="7")
     """
     If this message is a reply, the quoted message it replies to.
@@ -81,6 +88,7 @@ class Message(BaleObject):
             previous_message: Optional[OtherMessage] = None,
             next_message: Optional[OtherMessage] = None,
             replied_to: Optional[Message] = None,
+            seen: bool = False,
             **__pydantic_kwargs,
         ) -> None:
             super().__init__(
@@ -93,6 +101,7 @@ class Message(BaleObject):
                 previous_message=previous_message,
                 next_message=next_message,
                 replied_to=replied_to,
+                seen=seen,
                 **__pydantic_kwargs,
             )
 
